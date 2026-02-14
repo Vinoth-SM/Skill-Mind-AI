@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skill Mind AI | Recruiter Dashboard</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        .admin-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .admin-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+        }
+
+        .stat-val {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+
+        .stat-label {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* Table Styles */
+        .table-container {
+            background: rgba(20, 20, 20, 0.8);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            color: var(--text-color);
+        }
+
+        th {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        td {
+            padding: 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.02);
+            cursor: pointer;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 0.25rem 0.6rem;
+            border-radius: 100px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .status-hired {
+            background: rgba(0, 255, 100, 0.1);
+            color: #00ff64;
+            border: 1px solid rgba(0, 255, 100, 0.2);
+        }
+
+        .status-rejected {
+            background: rgba(255, 50, 50, 0.1);
+            color: #ff3232;
+            border: 1px solid rgba(255, 50, 50, 0.2);
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .modal-content {
+            background: #1a1a1a;
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            width: 90%;
+            max-width: 600px;
+            padding: 2rem;
+            position: relative;
+            transform: translateY(20px);
+            transition: transform 0.3s;
+        }
+
+        .modal-overlay.active .modal-content {
+            transform: translateY(0);
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="admin-container">
+        <div class="admin-header">
+            <div>
+                <h1>Recruiter Dashboard</h1>
+                <p style="color: var(--text-muted);">Overview of Candidate Performance</p>
+            </div>
+            <div>
+                <button class="btn" style="width: auto; padding: 0.8rem 1.5rem;" onclick="location.reload()">Refresh
+                    Data</button>
+                <a href="/admin/logout" class="btn"
+                    style="width: auto; padding: 0.8rem 1.5rem; background: rgba(255, 50, 50, 0.1); border: 1px solid rgba(255, 50, 50, 0.3); color: #ff3232; margin-left: 0.5rem; text-decoration: none;">Logout</a>
+            </div>
+        </div>
+
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="stat-val" id="total-cands">0</div>
+                <div class="stat-label">Total Candidates</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-val" id="hired-cands" style="color: #00ff64;">0</div>
+                <div class="stat-label">Hired</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-val" id="avg-score">0.0</div>
+                <div class="stat-label">Avg Score</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-val" id="pending-cands" style="color: #ffcc00;">0</div>
+                <div class="stat-label">Pending / Incomplete</div>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Candidate Name</th>
+                        <th>Email</th>
+                        <th>Status</th>
+                        <th>Score</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody id="candidates-table">
+                    <!-- Rows injected here -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Detail Modal -->
+    <div class="modal-overlay" id="detail-modal">
+        <div class="modal-content glass-card">
+            <button class="close-btn" onclick="closeModal()">×</button>
+            <h2 id="modal-name">Candidate Name</h2>
+            <p id="modal-email" style="color: var(--text-muted); margin-bottom: 1.5rem;">email@example.com</p>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem;">
+                <div style="background: rgba(255,255,255,0.05); padding: 1rem; border-radius: 8px;">
+                    <div style="font-size: 0.8rem; color: var(--text-muted);">Final Score</div>
+                    <div style="font-size: 1.5rem; font-weight: bold; color: var(--primary-color);" id="modal-score">0.0
+                    </div>
+                </div>
+                <div style="background: rgba(255,255,255,0.05); padding: 1rem; border-radius: 8px;">
+                    <div style="font-size: 0.8rem; color: var(--text-muted);">Status</div>
+                    <div style="font-size: 1.5rem; font-weight: bold;" id="modal-status">Hired</div>
+                </div>
+            </div>
+
+            <div style="margin-bottom: 1rem;">
+                <h4>Breakdown</h4>
+                <ul style="line-height: 1.8; color: var(--text-muted);">
+                    <li>Technical Quiz: <strong style="color: white;" id="modal-tech">0</strong></li>
+                    <li>Code Assessment: <strong style="color: white;" id="modal-code">0</strong></li>
+                    <li>Behavioral Score: <strong style="color: white;" id="modal-behav">0</strong></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function loadData() {
+            try {
+                const res = await fetch('/api/admin/candidates');
+                const data = await res.json();
+                renderTable(data.candidates);
+                calculateStats(data.candidates);
+            } catch (e) {
+                console.error("Failed to load admin data", e);
+            }
+        }
+
+        function renderTable(candidates) {
+            const tbody = document.getElementById('candidates-table');
+            tbody.innerHTML = '';
+
+            candidates.forEach(c => {
+                const tr = document.createElement('tr');
+                const statusClass = c.status === 'Hired' ? 'status-hired' : (c.status === 'Pending' ? '' : 'status-rejected');
+
+                tr.innerHTML = `
+                    <td><div style="font-weight: 600;">${c.name}</div></td>
+                    <td style="color: var(--text-muted);">${c.email}</td>
+                    <td><span class="status-badge ${statusClass}">${c.status}</span></td>
+                    <td style="font-weight: bold;">${c.score}</td>
+                    <td style="color: var(--text-muted); font-size: 0.9rem;">${c.date}</td>
+                `;
+
+                tr.onclick = () => showDetails(c);
+                tbody.appendChild(tr);
+            });
+        }
+
+        function calculateStats(candidates) {
+            document.getElementById('total-cands').textContent = candidates.length;
+            const hired = candidates.filter(c => c.status === 'Hired').length;
+            document.getElementById('hired-cands').textContent = hired;
+
+            const scores = candidates.map(c => c.score).filter(s => s > 0);
+            const avg = scores.length ? (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1) : "0.0";
+            document.getElementById('avg-score').textContent = avg;
+
+            const pending = candidates.filter(c => c.status === 'Pending').length;
+            document.getElementById('pending-cands').textContent = pending;
+        }
+
+        function showDetails(c) {
+            const modal = document.getElementById('detail-modal');
+            const latest = c.history && c.history.length > 0 ? c.history[c.history.length - 1] : null;
+
+            document.getElementById('modal-name').textContent = c.name;
+            document.getElementById('modal-email').textContent = c.email;
+
+            if (latest) {
+                document.getElementById('modal-score').textContent = latest.score;
+                document.getElementById('modal-status').textContent = latest.status;
+                document.getElementById('modal-status').className = latest.status === 'Hired' ? 'status-hired' : 'status-rejected';
+
+                document.getElementById('modal-tech').textContent = latest.tech_avg || 0;
+                document.getElementById('modal-code').textContent = latest.code_score || 0;
+                document.getElementById('modal-behav').textContent = latest.behavioral || 0;
+            } else {
+                document.getElementById('modal-score').textContent = "N/A";
+                document.getElementById('modal-status').textContent = "Pending";
+            }
+
+            modal.classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('detail-modal').classList.remove('active');
+        }
+
+        // Close on outside click
+        document.getElementById('detail-modal').onclick = (e) => {
+            if (e.target.id === 'detail-modal') closeModal();
+        };
+
+        window.onload = loadData;
+    </script>
+</body>
+
+</html>

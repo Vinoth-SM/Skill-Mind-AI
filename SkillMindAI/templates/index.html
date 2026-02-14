@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skill Mind AI | Intelligent Interviewer</title>
+    <link rel="stylesheet" href="/static/style.css?v=2">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Fira+Code&display=swap"
+        rel="stylesheet">
+
+
+    <!-- Face API for Behavioral Analysis -->
+    <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+    <style>
+        .file-upload-wrapper {
+            position: relative;
+            width: 100%;
+            height: 150px;
+            border: 2px dashed var(--border-color);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            margin-bottom: 1rem;
+        }
+
+        .file-upload-wrapper:hover {
+            border-color: var(--primary-color);
+            background: rgba(0, 240, 255, 0.05);
+        }
+
+        .file-upload-wrapper input[type="file"] {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .upload-text {
+            color: var(--text-muted);
+            pointer-events: none;
+            text-align: center;
+        }
+
+        .or-divider {
+            text-align: center;
+            margin: 1rem 0;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* Video Interface */
+        .video-container {
+            position: relative;
+            width: 100%;
+            height: 400px;
+            /* Increased height for split view */
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+            border: 1px solid var(--border-color);
+            display: flex;
+        }
+
+        .hr-split-container {
+            display: flex;
+            width: 100%;
+            height: 100%;
+        }
+
+        .hr-side,
+        .candidate-side {
+            flex: 1;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .hr-side {
+            background: rgba(0, 0, 0, 0.4);
+            border-right: 1px solid var(--border-color);
+        }
+
+        .hr-avatar-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0.9;
+        }
+
+        /* Video Call Conferencing UI */
+        .call-overlay {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 15px;
+            color: #fff;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .call-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .call-status-badge {
+            background: rgba(255, 0, 0, 0.7);
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 0.65rem;
+            font-weight: 800;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .call-status-badge::before {
+            content: '';
+            width: 8px;
+            height: 8px;
+            background: #fff;
+            border-radius: 50%;
+            animation: blink 1s infinite;
+        }
+
+        .call-timer {
+            font-family: 'Fira Code', monospace;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 4px 10px;
+            border-radius: 50px;
+            font-size: 0.8rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .connection-info {
+            display: flex;
+            gap: 10px;
+            font-size: 0.7rem;
+            opacity: 0.8;
+        }
+
+        .signal-bars {
+            display: flex;
+            align-items: flex-end;
+            gap: 2px;
+            height: 12px;
+        }
+
+        .bar {
+            width: 3px;
+            background: #fff;
+        }
+
+        .bar-1 {
+            height: 4px;
+        }
+
+        .bar-2 {
+            height: 7px;
+        }
+
+        .bar-3 {
+            height: 10px;
+        }
+
+        .bar-4 {
+            height: 12px;
+        }
+
+        .call-footer-controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            pointer-events: auto;
+        }
+
+        .control-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .control-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .control-btn.btn-end-call {
+            background: #ff3b30;
+            border-color: #ff3b30;
+        }
+
+        /* Video Effects */
+        .video-feed-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        .video-feed-wrapper::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.1) 50%),
+                linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+            background-size: 100% 3px, 3px 100%;
+            pointer-events: none;
+            z-index: 5;
+            opacity: 0.3;
+        }
+
+        .video-feed-wrapper::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            box-shadow: inset 0 0 100px rgba(0, 0, 0, 0.5);
+            pointer-events: none;
+            z-index: 6;
+        }
+
+        .live-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* Interactive AI HR Effects */
+        .hr-side-inner {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .hr-side.speaking .video-feed-wrapper {
+            filter: brightness(1.1);
+            transform: scale(1.05);
+            box-shadow: 0 0 30px var(--primary-color);
+        }
+
+        /* Physical Gesture Classes */
+        .hr-side.nodding .hr-side-inner {
+            animation: hrNod 0.8s ease-in-out;
+        }
+
+        .hr-side.leaning .hr-side-inner {
+            transform: scale(1.1) translateY(10px);
+        }
+
+        .hr-side.shifting .hr-side-inner {
+            animation: hrShift 4s ease-in-out infinite alternate;
+        }
+
+        @keyframes hrNod {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(15px);
+            }
+        }
+
+        @keyframes hrShift {
+            0% {
+                transform: translateX(-5px) rotate(-0.5deg);
+            }
+
+            100% {
+                transform: translateX(5px) rotate(0.5deg);
+            }
+        }
+
+        .hr-side.speaking::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border: 4px solid var(--primary-color);
+            border-radius: 12px 0 0 12px;
+            animation: borderPulse 2s infinite;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        @keyframes borderPulse {
+            0% {
+                box-shadow: inset 0 0 20px var(--primary-color);
+                opacity: 0.5;
+            }
+
+            50% {
+                box-shadow: inset 0 0 50px var(--primary-color);
+                opacity: 0.8;
+            }
+
+            100% {
+                box-shadow: inset 0 0 20px var(--primary-color);
+                opacity: 0.5;
+            }
+        }
+
+        /* Waveform Animation for Listening */
+        .listening-wave {
+            display: none;
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;
+            height: 40px;
+            gap: 4px;
+            align-items: center;
+            justify-content: center;
+            z-index: 20;
+        }
+
+        .hr-side.listening .listening-wave {
+            display: flex;
+        }
+
+        .wave-bar {
+            width: 4px;
+            height: 10px;
+            background: var(--primary-color);
+            border-radius: 4px;
+            animation: waveBounce 1s infinite ease-in-out;
+        }
+
+        @keyframes waveBounce {
+
+            0%,
+            100% {
+                height: 10px;
+            }
+
+            50% {
+                height: 30px;
+            }
+        }
+
+        .wave-bar:nth-child(2) {
+            animation-delay: 0.1s;
+        }
+
+        .wave-bar:nth-child(3) {
+            animation-delay: 0.2s;
+        }
+
+        .wave-bar:nth-child(4) {
+            animation-delay: 0.3s;
+        }
+
+        .wave-bar:nth-child(5) {
+            animation-delay: 0.4s;
+        }
+
+        #user-webcam {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1);
+            /* Mirror effect */
+        }
+
+        #overlay-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            transform: scaleX(-1);
+            /* Match video mirror */
+        }
+
+        .ai-avatar {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 80px;
+            height: 80px;
+            background: radial-gradient(circle, var(--primary-color), var(--secondary-color));
+            border-radius: 50%;
+            box-shadow: 0 0 20px var(--primary-color);
+            animation: pulse 2s infinite;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #fff;
+            font-size: 0.8rem;
+            text-align: center;
+            z-index: 10;
+        }
+
+        /* Behavioral Overlay */
+        .behavioral-overlay {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            color: #00ff64;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            z-index: 10;
+        }
+
+        .overlay-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            background: #00ff64;
+            border-radius: 50%;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(0, 240, 255, 0.7);
+            }
+
+            70% {
+                transform: scale(1.1);
+                box-shadow: 0 0 0 10px rgba(0, 240, 255, 0);
+            }
+
+            100% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(0, 240, 255, 0);
+            }
+        }
+
+
+        .CodeMirror {
+            height: 100% !important;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.95rem;
+        }
+
+        /* Evaluation Metrics Grid */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        .metric-card {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 1rem;
+            border-radius: 8px;
+        }
+
+        .metric-val {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        /* Suggestions List */
+        .suggestions-box {
+            background: rgba(255, 200, 0, 0.05);
+            border: 1px solid rgba(255, 200, 0, 0.2);
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: left;
+            margin-top: 1rem;
+        }
+
+        .suggestions-box h3 {
+            color: #ffcc00;
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+        }
+
+        .suggestion-item {
+            margin-bottom: 0.8rem;
+            color: var(--text-color);
+            font-size: 0.95rem;
+            line-height: 1.5;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+
+        /* Analysis View Enhancements */
+        .analysis-header {
+            text-align: left;
+            margin-bottom: 2rem;
+        }
+
+        .info-section {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            margin-bottom: 2rem;
+            text-align: left;
+        }
+
+        .summary-card {
+            background: linear-gradient(135deg, #6366f1, #a855f7);
+            border-radius: 16px;
+            padding: 2rem;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            color: white;
+            margin-bottom: 2.5rem;
+            box-shadow: 0 10px 25px rgba(99, 102, 241, 0.3);
+        }
+
+        .summary-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            text-align: left;
+        }
+
+        .summary-val {
+            font-size: 2.5rem;
+            font-weight: 800;
+        }
+
+        .summary-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .category-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+
+        .category-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: left;
+            transition: transform 0.3s ease;
+        }
+
+        .category-card:hover {
+            transform: translateY(-5px);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .category-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #818cf8;
+            margin-bottom: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .skill-tag-v2 {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-color);
+            padding: 0.4rem 1rem;
+            border-radius: 100px;
+            font-size: 0.85rem;
+            margin: 0.3rem;
+            border-left: 3px solid #facc15;
+        }
+
+        /* Technical Quiz Enhancements */
+        .question-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            text-align: left;
+            transition: all 0.3s ease;
+        }
+
+        .question-card:focus-within {
+            border-color: #6366f1;
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        .question-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .question-tag {
+            background: rgba(99, 102, 241, 0.1);
+            color: #818cf8;
+            padding: 0.2rem 0.6rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            font-weight: 700;
+        }
+
+        .question-text {
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+        }
+
+        /* MCQ Options Styling */
+        .mcq-options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+            margin-top: 1rem;
+        }
+
+        .mcq-option {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.03);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .mcq-option:hover {
+            background: rgba(99, 102, 241, 0.1);
+            border-color: rgba(99, 102, 241, 0.3);
+        }
+
+        .mcq-option:has(input:checked) {
+            background: rgba(99, 102, 241, 0.2);
+            border-color: #6366f1;
+        }
+
+        .mcq-radio {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            accent-color: #6366f1;
+        }
+
+        .option-text {
+            flex: 1;
+            color: var(--text-color);
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        /* Mic Button Animation */
+        .mic-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 0.8rem;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 45px;
+            height: 45px;
+        }
+
+        .mic-btn.active {
+            background: #ff3232;
+            border-color: #ff3232;
+            animation: micPulse 1.5s infinite;
+        }
+
+        @keyframes micPulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(255, 50, 50, 0.7);
+            }
+
+            70% {
+                box-shadow: 0 0 0 15px rgba(255, 50, 50, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(255, 50, 50, 0);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .video-container {
+                height: 600px !important;
+                flex-direction: column !important;
+            }
+
+            .hr-split-container {
+                flex-direction: column !important;
+            }
+
+            .hr-side {
+                border-right: none !important;
+                border-bottom: 1px solid var(--border-color) !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Theme Switcher -->
+    <div class="theme-switcher">
+        <button class="theme-btn theme-cyber-btn active" onclick="setTheme('cyber')" title="Cyber-Nexus"></button>
+        <button class="theme-btn theme-aurora-btn" onclick="setTheme('aurora')" title="Aurora Frost"></button>
+        <button class="theme-btn theme-emerald-btn" onclick="setTheme('emerald')" title="Emerald Abyss"></button>
+    </div>
+
+    <div class="container">
+
+        <!-- View 0: Authentication -->
+        <div id="view-auth" class="landing-split-wrapper">
+            <!-- Candidate Side -->
+            <div class="glass-card auth-card candidate-portal">
+                <div class="portal-header">
+                    <div class="portal-icon">🚀</div>
+                    <h2>Candidate Portal</h2>
+                    <p id="auth-desc">Launch your AI interview journey</p>
+                </div>
+
+                <div class="auth-toggle" id="auth-toggle-container">
+                    <div class="toggle-slider"></div>
+                    <button type="button" class="active" onclick="toggleAuth('login')">Login</button>
+                    <button type="button" onclick="toggleAuth('register')">Register</button>
+                </div>
+
+                <form id="login-form" class="auth-form" onsubmit="handleAuth(event)">
+                    <div class="form-group" id="name-group" style="display: none;">
+                        <label>Full Name</label>
+                        <input type="text" id="auth-name" class="answer-input" placeholder="Enter your name"
+                            style="margin-top:0">
+                    </div>
+                    <div class="form-group">
+                        <label>Email Address</label>
+                        <input type="email" id="auth-email-input" class="answer-input" placeholder="name@example.com"
+                            required style="margin-top:0">
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" id="auth-password" class="answer-input" placeholder="••••••••" required
+                            style="margin-top:0">
+                    </div>
+                    <button type="submit" class="btn btn-candidate" id="auth-btn"
+                        style="margin-top: 1rem;">Login</button>
+                </form>
+            </div>
+
+
+        </div>
+
+        <!-- View 0.5: Dashboard -->
+        <div id="view-dashboard" class="glass-card hidden" style="max-width: 900px; width: 95%;">
+            <div class="dashboard-header">
+                <div style="text-align: left;">
+                    <h2 style="margin:0">Welcome back, <span id="dash-user-name"
+                            style="color:var(--primary-color)">Candidate</span></h2>
+                    <p style="color: var(--text-muted); margin: 0.2rem 0 0 0;">Your Interview Performance History</p>
+                </div>
+                <button class="btn" onclick="switchView('view-input')"
+                    style="width: auto; margin: 0; padding: 0.7rem 1.5rem;">+ New Interview</button>
+            </div>
+
+            <div class="history-list" id="history-container">
+                <!-- Attempts will be injected here -->
+            </div>
+        </div>
+
+        <!-- View 1: Resume Input -->
+        <div id="view-input" class="glass-card hidden">
+            <h1>Skill Mind AI</h1>
+            <p style="text-align: center; color: var(--text-muted); margin-bottom: 2rem;">
+                Upload your resume (PDF) or paste the text below.
+            </p>
+
+            <div class="file-upload-wrapper">
+                <input type="file" id="resume-file" accept=".pdf" onchange="handleFileSelect(this)">
+                <div class="upload-text" id="upload-label">
+                    <span>Click or Drag PDF here</span>
+                </div>
+            </div>
+
+            <div class="or-divider">- OR -</div>
+
+            <textarea id="resume-text" style="height: 100px;" placeholder="Paste resume text manually..."></textarea>
+
+            <button class="btn" onclick="analyzeResume()">Analyze Profile</button>
+        </div>
+
+        <!-- View 1.5: Analysis Report -->
+        <div id="view-analysis" class="glass-card hidden" style="max-width: 1000px; width: 95%;">
+            <div class="analysis-header">
+                <p style="color: var(--text-muted);">We've extracted the following skills from your resume</p>
+            </div>
+
+            <div class="info-section">
+                <h3 style="margin:0; display:flex; align-items:center; gap:0.5rem;"><span
+                        style="font-size:1.2rem;">👤</span> Personal Information</h3>
+                <p style="margin:0.2rem 0; font-size: 1.1rem;"><strong>Name:</strong> <span id="out-name"
+                        style="color:var(--text-color)">-</span></p>
+                <p style="margin:0.2rem 0; font-size: 1.1rem;"><strong>Email:</strong> <span id="out-email"
+                        style="color:var(--text-color)">-</span></p>
+            </div>
+
+            <h3 style="text-align:left; display:flex; align-items:center; gap:0.5rem;"><span
+                    style="font-size:1.2rem;">📊</span> Skill Summary</h3>
+            <div class="summary-card">
+                <div class="summary-item">
+                    <span class="summary-val" id="sum-total">0</span>
+                    <span class="summary-label">Total Skills</span>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-val" id="sum-adv">0</span>
+                    <span class="summary-label">Advanced Skills</span>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-val" id="sum-int">0</span>
+                    <span class="summary-label">Intermediate Skills</span>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-val" id="sum-beg">0</span>
+                    <span class="summary-label">Beginner Skills</span>
+                </div>
+            </div>
+
+            <h3 style="text-align:left; display:flex; align-items:center; gap:0.5rem;"><span
+                    style="font-size:1.2rem;">🎯</span> Skills by Category</h3>
+            <div id="category-container" class="category-grid">
+                <!-- Categories will be injected here -->
+            </div>
+
+            <div style="text-align: center; margin-top: 2rem;">
+                <button class="btn" style="width: auto; padding: 1rem 3rem;" onclick="startTechnicalRound()">Start
+                    Assessment</button>
+            </div>
+        </div>
+
+
+        <!-- View 2: Technical Interview -->
+        <div id="view-tech" class="glass-card hidden" style="max-width: 800px; width: 95%;">
+            <div class="tech-round-header">
+                <h2>Technical Quiz Round</h2>
+                <p style="color: var(--text-muted); margin-top: 0.5rem;">
+                    Explain the following technical concepts based on your profile skills.
+                </p>
+            </div>
+            <div id="tech-questions-container"></div>
+            <div style="text-align: center; margin-top: 2rem;">
+                <button class="btn" style="width: auto; padding: 1rem 3rem;" onclick="submitTechAnswers()">Submit &
+                    Continue</button>
+            </div>
+        </div>
+
+        <!-- View 2.5: Code Assessment -->
+        <div id="view-code" class="glass-card hidden flex-view"
+            style="max-width: 900px; width: 95%; height: 80vh; flex-direction:column;">
+            <div class="tech-round-header" style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <h2>Code Assessment</h2>
+                    <p style="color: var(--text-muted); margin-top: 0.5rem;">Solve the following coding challenge.</p>
+                </div>
+                <div id="challenge-progress"
+                    style="padding: 5px 15px; border: 1px solid var(--primary-color); border-radius: 20px; font-size: 0.8rem; color: var(--primary-color);">
+                    Task 1 of 5</div>
+            </div>
+
+            <div style="flex:1; display:flex; gap: 1rem; min-height:0;">
+                <div
+                    style="flex:1; background:rgba(255,255,255,0.05); padding:1.5rem; border-radius:12px; overflow-y:auto; text-align:left;">
+                    <h3 id="code-title" style="color:var(--primary-color); margin-top:0;">Loading...</h3>
+                    <p id="code-desc" style="line-height:1.6;">Please wait...</p>
+                </div>
+
+                <div style="flex:1.5; display:flex; flex-direction:column;">
+                    <textarea id="code-editor"
+                        style="flex:1; background:#1e1e1e; color:#d4d4d4; font-family:'Fira Code', monospace; padding:1rem; border-radius:12px; border:1px solid #333; resize:none; font-size:14px; line-height:1.5;"
+                        spellcheck="false"></textarea>
+                </div>
+            </div>
+
+            <div style="text-align: center; margin-top: 1.5rem;">
+                <button class="btn" style="width: auto; padding: 1rem 3rem;" onclick="submitCodeAssessment()">Run &
+                    Submit</button>
+            </div>
+        </div>
+
+
+        <!-- View 3: HR Video Round -->
+        <div id="view-hr" class="glass-card hidden">
+            <h2
+                style="background: linear-gradient(135deg, #ff00cc, #3333ff); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+                AI HR Video Interview</h2>
+
+            <div class="video-container">
+                <!-- Global Call Overlay -->
+                <div class="call-overlay">
+                    <div class="call-header">
+                        <div class="call-status-badge">LIVE</div>
+                        <div class="call-timer" id="hr-call-timer">00:00</div>
+                        <div class="connection-info">
+                            <div class="signal-bars">
+                                <div class="bar bar-1"></div>
+                                <div class="bar bar-2"></div>
+                                <div class="bar bar-3"></div>
+                                <div class="bar bar-4"></div>
+                            </div>
+                            <span>HD 1080p</span>
+                        </div>
+                    </div>
+
+                    <div class="call-footer-controls">
+                        <div class="control-btn" title="Mute Mic">🎤</div>
+                        <div class="control-btn" title="Stop Video">📹</div>
+                        <div class="control-btn" title="Share Screen">🖥️</div>
+                        <div class="control-btn btn-end-call" title="End Interview">📞</div>
+                    </div>
+                </div>
+
+                <div class="hr-split-container">
+                    <div class="hr-side" id="hr-side-panel">
+                        <div class="hr-side-inner">
+                            <div class="video-feed-wrapper">
+                                <video class="live-video" id="hr-avatar-video" autoplay loop muted playsinline
+                                    poster="https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?auto=format&fit=crop&q=80&w=1000"
+                                    onerror="this.style.display='none'; document.getElementById('hr-avatar-fallback').style.display='block';">
+                                    <source
+                                        src="https://player.vimeo.com/external/370331493.sd.mp4?s=7b23158f414471c5abc9bf4913c3b0f7f3295b93&profile_id=139&oauth2_token_id=57447761"
+                                        type="video/mp4">
+                                </video>
+                                <img src="https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?auto=format&fit=crop&q=80&w=1000"
+                                    id="hr-avatar-fallback" class="live-video" style="display:none; object-fit:cover;"
+                                    alt="AI HR Fallback">
+                            </div>
+                        </div>
+                        <div class="listening-wave">
+                            <div class="wave-bar"></div>
+                            <div class="wave-bar"></div>
+                            <div class="wave-bar"></div>
+                            <div class="wave-bar"></div>
+                            <div class="wave-bar"></div>
+                        </div>
+                    </div>
+                    <div class="candidate-side">
+                        <video id="user-webcam" autoplay muted playsinline></video>
+                        <canvas id="overlay-canvas"></canvas>
+
+                        <!-- Simulated Behavioral Tracking -->
+                        <div class="behavioral-overlay">
+                            <div class="overlay-item">
+                                <div class="dot" id="tracking-dot"></div> <span id="eye-status">Locating face...</span>
+                            </div>
+                            <div class="overlay-item">
+                                <div class="dot" id="expr-dot"></div> <span id="expr-status">Analyzing
+                                    expressions...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="text-align: center; min-height: 80px; position: relative;">
+                <div id="proctoring-warning-badge"
+                    style="position: absolute; top: -20px; right: 0; background: rgba(255, 50, 50, 0.2); color: #ff3232; border: 1px solid rgba(255, 50, 50, 0.4); padding: 2px 10px; border-radius: 4px; font-size: 0.8rem; font-weight: bold; display: none;">
+                    Warnings: <span id="warning-count">0</span>/3
+                </div>
+                <p id="hr-question-text" style="font-size: 1.2rem; margin-bottom: 1rem;">Initializing camera & AI
+                    models...</p>
+                <div id="proctoring-msg"
+                    style="color: #ff3232; font-weight: bold; font-size: 0.9rem; margin-bottom: 0.5rem; height: 1.2rem;">
+                </div>
+                <p id="hr-status" style="color: var(--primary-color); font-size: 0.9rem;"></p>
+            </div>
+
+            <!-- Voice-Only Transcript Area -->
+            <div id="voice-transcript-container"
+                style="background: rgba(255,255,255,0.05); border: 1px dashed var(--border-color); border-radius: 12px; padding: 1.5rem; min-height: 80px; margin: 1rem 2rem; position: relative; text-align: center;">
+                <span
+                    style="position: absolute; top: -10px; left: 20px; background: #1a1a2e; padding: 0 10px; font-size: 0.7rem; color: var(--primary-color); text-transform: uppercase; letter-spacing: 1px;">Live
+                    Transcript</span>
+                <p id="hr-answer-transcript" style="color: var(--text-muted); font-style: italic; font-size: 1rem;">
+                    Click
+                    'Start Speaking' or wait for the AI to listen...</p>
+                <!-- Hidden input to maintain compatibility with existing answer logic -->
+                <input type="hidden" id="hr-answer-input">
+            </div>
+
+            <div style="display: flex; gap: 1rem; align-items: center; justify-content: center; margin-top: 1rem;">
+                <button id="mic-btn" class="mic-btn" onclick="toggleSpeech()"
+                    style="width: auto; padding: 0.8rem 2rem; display: flex; align-items: center; gap: 10px;">
+                    <span id="mic-icon">🎤</span>
+                    <span id="mic-text">Start Speaking</span>
+                </button>
+                <button class="btn" onclick="nextHRQuestion()"
+                    style="margin-top:0; width: auto; padding: 0.8rem 2rem; background: var(--secondary-color);">Next
+                    Question ></button>
+            </div>
+            <p style="text-align: center; font-size: 0.8rem; color: var(--text-muted); margin-top: 0.5rem;">
+                * This interview is voice-only. Please speak clearly into your microphone.
+            </p>
+        </div>
+
+        <!-- View 4: Results -->
+        <div id="view-result" class="glass-card result-card hidden">
+            <h2>Assessment Complete</h2>
+
+            <div class="score-circle" id="score-circle">
+                <span class="score-value" id="final-score">0.0</span>
+            </div>
+
+            <div id="status-badge" class="status-badge">Calculating...</div>
+
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-val" id="score-tech">-</div>
+                    <div style="font-size: 0.8rem;">Technical Quiz</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-val" id="score-code">-</div>
+                    <div style="font-size: 0.8rem;">Code Assessment</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-val" id="score-behavior">-</div>
+                    <div style="font-size: 0.8rem;">Behavioral (AI)</div>
+                </div>
+            </div>
+
+            <div style="text-align: left; margin-bottom: 1rem;">
+                <h4>Behavioral Breakdown:</h4>
+                <ul style="font-size: 0.9rem; color: var(--text-color); margin-left: 1.5rem;">
+                    <li>Communication Score: <span id="met-comm" style="color:var(--primary-color)">-</span></li>
+                    <li>Eye Contact Rating: <span id="met-eye" style="color:var(--primary-color)">-</span></li>
+                    <li>Expression Rating: <span id="met-expr" style="color:var(--primary-color)">-</span></li>
+                </ul>
+            </div>
+
+            <!-- Suggestions Area -->
+            <div id="suggestions-container" class="suggestions-box hidden">
+                <h3>💡 Areas for Improvement</h3>
+                <div id="suggestions-list"></div>
+            </div>
+
+            <button class="btn" onclick="switchView('view-dashboard')"
+                style="background: rgba(255,255,255,0.1); margin-top: 2rem;">Go to Dashboard</button>
+        </div>
+
+    </div>
+
+    <script src="/static/script.js?v=6"></script>
+</body>
+
+</html>
